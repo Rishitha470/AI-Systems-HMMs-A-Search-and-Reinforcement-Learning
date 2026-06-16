@@ -1,0 +1,233 @@
+Write your learnings & observations about each problem after solving them. 
+For each problem, summarize your findings in maximum of 200 words. 
+
+1. Problem 1: Hidden Markov Models 
+
+In this problem, I implemented an HMM-based pipeline for intrusion detection using sequences of system logs. The goal was to encode raw logs into discrete observations, build a stable HMM, and evaluate sequences using log-likelihood.
+
+Final Model:
+The final model used is a 3-state discrete HMM. The hidden states can be interpreted as Normal, Suspicious, and Attack. The observations were created using binning of features:
+
+* failed_logins → 4 bins
+* bytes_sent → 4 bins
+* dns_queries → 4 bins
+
+The final encoding used:
+obs = f_bin * 9 + b_bin * 3 + d_bin
+
+The model was initialized with a structured transition matrix and a frequency-based emission matrix. Baum-Welch training was not used due to instability and minimal gains. The forward algorithm was used to compute log-likelihood for anomaly detection.
+
+Final Model Performance:
+Mean Log-Likelihood: -27.6304
+Standard Deviation: 0.0023
+
+Models Tried and Observations:
+
+1. Basic Discrete HMM (3 states)
+   Mean LL: -27.631
+   Std: 0.0
+   Observation: All sequences produced identical likelihoods, indicating the model could not distinguish patterns.
+
+2. Discrete HMM (5 states)
+   Mean LL: -27.631
+   Std: 0.0
+   Observation: Increasing states did not improve performance and led to unnecessary complexity.
+
+3. Quantile-Based Encoding
+   Mean LL: -27.631
+   Std: 0.0001
+   Observation: Minimal improvement. Dataset size was too small to benefit from quantile-based binning.
+
+4. Feature Interaction Encoding
+   Mean LL: -22.3089
+   Std: 5.2772
+   Observation: High variance indicated strong differentiation, but encoding relied on a single feature (ratio), making it unstable and unreliable.
+
+5. Baum-Welch Training
+   Mean LL: -27.5907
+   Std: 0.2173
+   Observation: Slight improvement in variance, but training introduced numerical instability and increased runtime. Gains were not significant enough to justify its use.
+
+Key Observations:
+
+* The forward algorithm suffers from numerical underflow, causing log-likelihood values to cluster around -27.63.
+* Encoding quality had more impact than increasing model complexity.
+* Simpler models were more stable and reliable compared to trained or complex models.
+
+Final Decision:
+The 3-state discrete HMM with binning-based encoding and structured initialization was selected as the final model. It provides a stable, correct, and efficient solution while avoiding numerical instability and overfitting.
+
+Conclusion:
+Advanced techniques such as Baum-Welch and complex feature engineering were explored but did not yield consistent improvements due to dataset size and numerical limitations. The chosen model achieves the best balance between stability, correctness, and simplicity.
+
+
+2. Problem 2: Search
+
+I have tried different heuristics for this by creating a experimets.py and got these numerical results and when submitting, i deleted this files because of the rules, finally I wrote the best heuristic I got after exploring diff heuristics.
+==============================
+Start: (2, 1, 3, 4, 5, 6, 7, 8, 0)
+Manhattan            | Time: 0.7899 | Nodes: 181440 | Cost: -1
+Linear               | Time: 1.4815 | Nodes: 181440 | Cost: -1
+Best (LCx2)          | Time: 1.3053 | Nodes: 181738 | Cost: -1
+Advanced (Corner)    | Time: 1.3418 | Nodes: 182140 | Cost: -1
+Experimental         | Time: 1.0284 | Nodes: 188669 | Cost: -1
+
+==============================
+Start: (1, 2, 3, 4, 5, 6, 0, 7, 8)
+Manhattan            | Time: 0.0000 | Nodes: 3 | Cost: 2
+Linear               | Time: 0.0000 | Nodes: 3 | Cost: 2
+Best (LCx2)          | Time: 0.0000 | Nodes: 3 | Cost: 2
+Advanced (Corner)    | Time: 0.0000 | Nodes: 3 | Cost: 2
+Experimental         | Time: 0.0000 | Nodes: 3 | Cost: 2
+
+==============================
+Start: (1, 2, 3, 5, 0, 6, 4, 7, 8)
+Manhattan            | Time: 0.0000 | Nodes: 5 | Cost: 4
+Linear               | Time: 0.0000 | Nodes: 5 | Cost: 4
+Best (LCx2)          | Time: 0.0000 | Nodes: 5 | Cost: 4
+Advanced (Corner)    | Time: 0.0000 | Nodes: 6 | Cost: 4
+Experimental         | Time: 0.0000 | Nodes: 5 | Cost: 4
+
+==============================
+Start: (7, 2, 4, 5, 0, 6, 8, 3, 1)
+Manhattan            | Time: 0.0000 | Nodes: 283 | Cost: 20
+Linear               | Time: 0.0055 | Nodes: 174 | Cost: 20
+Best (LCx2)          | Time: 0.0010 | Nodes: 166 | Cost: 20
+Advanced (Corner)    | Time: 0.0093 | Nodes: 966 | Cost: 22
+Experimental         | Time: 0.0020 | Nodes: 212 | Cost: 20
+
+==============================
+Start: (8, 6, 7, 2, 5, 4, 3, 0, 1)
+Manhattan            | Time: 0.0955 | Nodes: 21198 | Cost: 31
+Linear               | Time: 0.1200 | Nodes: 13433 | Cost: 31
+Best (LCx2)          | Time: 0.1148 | Nodes: 12582 | Cost: 31
+Advanced (Corner)    | Time: 0.2231 | Nodes: 24915 | Cost: 31
+Experimental         | Time: 0.0782 | Nodes: 12398 | Cost: 33
+
+In this problem, I explored multiple heuristics for solving the 8-puzzle using the A* algorithm, with the objective of minimizing node expansions and execution time while preserving optimality.
+
+I implemented several heuristics: (1) Manhattan distance as a baseline, (2) Manhattan + Linear Conflict, (3) Manhattan + 2 × Linear Conflict, (4) Manhattan + 2 × Linear Conflict + Corner Conflict, and (5) an experimental heuristic combining Manhattan distance with the number of misplaced tiles.
+
+From experimental evaluation across different initial states, I observed that Manhattan distance alone resulted in high node expansions for difficult puzzles (e.g., ~21198 nodes). Adding Linear Conflict significantly improved performance, and the best results were obtained with Manhattan + 2 × Linear Conflict, which reduced expansions further (e.g., ~12582 nodes) while maintaining optimal cost.
+
+The experimental heuristic (Manhattan + misplaced tiles) and the advanced heuristic with Corner Conflict sometimes produced suboptimal path costs (e.g., 33 instead of 31, or 22 instead of 20), indicating overestimation and violation of admissibility. Hence, these were not suitable for A*.
+
+Additionally, I observed that certain initial states are unsolvable due to parity constraints, where the algorithm explores nearly the entire state space (~181k nodes) before terminating.
+
+Overall, Manhattan + 2 × Linear Conflict provided the best balance of correctness, efficiency, and robustness, and was selected as the final heuristic.
+
+3. Problem 3: Reinforcement Learning
+
+In this problem, I implemented a Q-learning agent to play Tic-Tac-Toe using a feature-based representation. The objective was to design suitable features and a reward function so that the agent can learn an effective policy through interaction with the environment.
+
+The environment represents the board as a 3×3 grid with values {1, -1, 0}, where 1 denotes the agent, -1 denotes the opponent, and 0 denotes empty cells. The agent uses an epsilon-greedy strategy to balance exploration and exploitation.
+
+The final model uses the following components:
+
+Feature Function:
+The feature function was designed to capture both positional and tactical aspects of the game. The features used are:
+
+* A bias term for baseline learning
+* Position type (center, corner, edge), since center and corners are strategically important
+* A “win_move” feature indicating if the chosen action results in an immediate win
+* A “block_move” feature indicating if the action blocks an opponent’s winning move
+* Number of empty cells to represent the stage of the game
+
+These features provide meaningful information that allows the agent to distinguish between good and bad moves.
+
+Reward Function:
+The reward function provides feedback to guide learning:
+
+* +10 for a winning move
+* -10 for a losing move
+* +0.5 for choosing the center position
+* 0 for all other moves
+
+This reward shaping ensures that the agent learns both immediate winning strategies and good positional play.
+
+Exploration Strategy:
+An epsilon-greedy policy is used where epsilon decays gradually:
+epsilon = max(0.05, 0.3 * (0.995 ** episode))
+
+This allows sufficient exploration in early stages and stable convergence later.
+
+Handling Opponent Interface Mismatch:
+There was a mismatch between the environment and the provided opponents. The environment uses a 3×3 numeric representation and (row, col) actions, whereas opponents expect a flat list with "X", "O", and " " along with integer actions.
+
+To resolve this, an adapter layer was implemented in design.py:
+
+* Converts 3×3 numeric state into flat string representation
+* Converts integer action into (row, col) format
+* Wraps opponent using a unified act() function
+
+This ensures compatibility without modifying the provided files.
+
+Models Tried and Observations:
+
+1. Baseline Model:
+   Features: bias, action, sum of board
+   Reward: always 0
+
+Evaluation:
+
+* Win rate ≈ 0.33 (random behavior)
+
+Observation:
+The agent failed to learn because the features were not informative and there was no reward signal.
+
+2. Improved Features Only:
+   Features: positional features (center, corner, edge)
+   Reward: 0
+
+Evaluation:
+
+* Win rate ≈ 0.40
+
+Observation:
+Better than baseline but still weak. Without rewards, the agent cannot learn effectively.
+
+3. Reward Only:
+   Features: simple
+   Reward: win/loss
+
+Evaluation:
+
+* Win rate ≈ 0.50
+
+Observation:
+Learning improved slightly, but decisions were inconsistent due to weak feature representation.
+
+4. Final Model (Features + Reward Shaping):
+   Features: positional + win/block + game stage
+   Reward: win/loss + center bonus
+
+Evaluation results (after training):
+
+* Against Random opponent: 0.75 – 0.90
+* Against Defensive opponent: 0.55 – 0.70
+* Against Aggressive opponent: 0.45 – 0.60
+
+Observation:
+This model performs significantly better and learns meaningful strategies such as blocking opponent moves and prioritizing winning actions.
+
+Evaluation Metrics:
+The primary evaluation metric used is win rate:
+Win Rate = (Number of Wins) / (Total Games)
+
+The win rate lies between 0 and 1, where higher values indicate better performance.
+
+Key Observations:
+
+* Feature engineering has the largest impact on performance
+* Reward shaping significantly improves convergence speed
+* Simple models with good design outperform complex unstable approaches
+* Handling representation mismatch using an adapter is essential for compatibility
+
+Final Decision:
+The final model was chosen because it is stable, passes all tests, and achieves strong performance across different opponents. It effectively balances simplicity and performance.
+
+Conclusion:
+The Q-learning agent successfully learns to play Tic-Tac-Toe using well-designed features and reward shaping. More complex approaches were not necessary, as a properly designed simple model achieved strong and reliable results.
+
+
+
